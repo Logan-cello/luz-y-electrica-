@@ -28,7 +28,9 @@ public final class Red {
 
     // ---------------------------------------------------------------- parámetros
     public void configurar(double distanciaMaxima, double presionMinima, double decaimientoPorUnidad) {
-        if (distanciaMaxima <= 0 || presionMinima < 0 || decaimientoPorUnidad < 0)
+        if (Double.isNaN(distanciaMaxima) || distanciaMaxima <= 0
+                || !Double.isFinite(presionMinima) || presionMinima < 0
+                || !Double.isFinite(decaimientoPorUnidad) || decaimientoPorUnidad < 0)
             throw new IllegalArgumentException("Parámetros físicos inválidos");
         this.distanciaMaxima = distanciaMaxima;
         this.presionMinima = presionMinima;
@@ -64,9 +66,15 @@ public final class Red {
         escenario = escenario.conAristaCaida(id);
     }
 
-    public void repararNodo(String id) { escenario = escenario.sinNodoCaido(id); }
+    public void repararNodo(String id) {
+        grafo.nodo(id); // valida existencia: un id mal escrito ya no pasa desapercibido
+        escenario = escenario.sinNodoCaido(id);
+    }
 
-    public void repararArista(String id) { escenario = escenario.sinAristaCaida(id); }
+    public void repararArista(String id) {
+        grafo.arista(id);
+        escenario = escenario.sinAristaCaida(id);
+    }
 
     public void limpiarFallas() { escenario = Escenario.SIN_FALLAS; }
 

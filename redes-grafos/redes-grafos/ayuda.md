@@ -209,6 +209,7 @@ FALLA_ARISTA a2
 Notas:
 
 - `AGUA` muestra flujo en `L/s` y carga en `m.c.a.`; `ELECTRICA` muestra `kW` y `V`.
+- Los valores numéricos deben ser finitos; `distanciaMaxima` también admite `Infinity` para no imponer un límite.
 - Los tipos de nodo deben escribirse como `FUENTE`, `DISTRIBUCION`, `SUBESTACION` o `DISPOSITIVO`.
 - Declara los nodos antes de las aristas que los referencian.
 - Capacidad `0` significa “sin límite” para los cálculos de flujo.

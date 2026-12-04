@@ -16,6 +16,8 @@ public record Arista(String id, String origen, String destino, double capacidad,
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(origen, "origen");
         Objects.requireNonNull(destino, "destino");
+        if (!Double.isFinite(capacidad) || !Double.isFinite(longitud))
+            throw new IllegalArgumentException("Los valores numéricos de la arista deben ser finitos: " + id);
         if (longitud < 0) throw new IllegalArgumentException("Longitud negativa en " + id);
     }
 

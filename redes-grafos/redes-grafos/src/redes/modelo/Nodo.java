@@ -18,8 +18,15 @@ public record Nodo(String id, TipoNodo tipo, String nombre,
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(tipo, "tipo");
         if (id.isBlank()) throw new IllegalArgumentException("El id del nodo no puede ser vacío");
-        if (consumo < 0) throw new IllegalArgumentException("Consumo negativo en " + id);
-        nombre = (nombre == null || nombre.isBlank()) ? id : nombre;
+        if (!Double.isFinite(capacidad) || !Double.isFinite(consumo) || !Double.isFinite(cargaInicial))
+            throw new IllegalArgumentException("Los valores numéricos del nodo deben ser finitos: " + id);
+        if (!Double.isFinite(capacidad) || capacidad < 0)
+            throw new IllegalArgumentException("Capacidad inválida en " + id + ": " + capacidad);
+        if (!Double.isFinite(consumo) || consumo < 0)
+            throw new IllegalArgumentException("Consumo inválido en " + id + ": " + consumo);
+        if (!Double.isFinite(cargaInicial) || cargaInicial < 0)
+            throw new IllegalArgumentException("Carga inicial inválida en " + id + ": " + cargaInicial);
+        nombre = (nombre == null || nombre.isBlank()) ? id : nombre.trim();
     }
 
     public boolean esFuente() { return tipo == TipoNodo.FUENTE; }
