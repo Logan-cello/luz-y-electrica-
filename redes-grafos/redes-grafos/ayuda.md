@@ -84,7 +84,7 @@ La ruta del archivo se resuelve desde la carpeta actual de la terminal. Sin arch
 
 ### 4.1 Distribución de la ventana
 
-- **Cabecera:** marca NEXO, red activa, estado global (`OPERATIVA`, `DEGRADADA` o `SERVICIO CRÍTICO`), menú **Red**, botones **Nueva falla**, **Reparar**, **Análisis**, ayuda y ajustes.
+- **Cabecera:** marca NEXO, red activa, estado global (`OPERATIVA`, `DEGRADADA` o `SERVICIO CRÍTICO`), menú **Red**, botones **Nueva falla**, **Reparar**, **Análisis**, **Plan**, ayuda y ajustes.
 - **Panel izquierdo:** fuentes, consumidores, conexiones, dispositivos afectados, cobertura del servicio y fallas activas.
 - **Mapa central:** el grafo real con zoom, desplazamiento, selección, tooltips y la leyenda del modo activo.
 - **Panel derecho:** detalle contextual del nodo o conexión seleccionados, datos del análisis y acciones.
@@ -122,7 +122,7 @@ El mapa se ajusta automáticamente al cargar una red. Los controles de la esquin
 
 **Menú Red**
 
-- **Cargar red…:** abre un selector con los archivos `.txt` encontrados en las carpetas `datos` del proyecto, o permite escribir una ruta manualmente.
+- **Cargar red…:** abre un selector con los archivos `.txt` encontrados en las carpetas `datos` del proyecto, o permite escribir una ruta manualmente. El botón **Examinar…** abre un navegador oscuro propio que solo muestra carpetas y archivos `.txt`.
 - **Agregar nodo…:** formulario con ID, nombre, tipo, capacidad, consumo y carga inicial.
 - **Agregar conexión…:** formulario con ID, nodos origen y destino, capacidad y longitud.
 - **Limpiar todas las fallas:** repara todo el escenario actual.
@@ -134,6 +134,10 @@ Permite registrar la falla de un nodo o de una conexión. También puedes hacerl
 **Reparar**
 
 Se activa cuando hay fallas pendientes. Permite elegir un nodo o una conexión averiada y repararla.
+
+**Plan de reparación**
+
+El botón **Plan** de la cabecera, el acceso **Plan de reparación** del panel lateral y `Ctrl+P` abren directamente la pestaña del plan. La tabla conserva el orden real de `PlanReparacion` y muestra posición, componente, tipo, afectación (dispositivos restablecidos), costo y los IDs restablecidos. Al seleccionar una fila, la ventana se cierra y el nodo o la conexión se centra en el mapa.
 
 **Análisis**
 
@@ -151,6 +155,7 @@ Muestra los parámetros de la red y permite activar o desactivar las animaciones
 | `Ctrl+N` | Registrar una falla. |
 | `Ctrl+R` | Reparar un componente. |
 | `Ctrl+A` | Abrir el centro de análisis. |
+| `Ctrl+P` | Abrir el plan de reparación priorizado. |
 | `Ctrl+1` | Vista General. |
 | `Ctrl+2` | Vista Servicio. |
 | `Ctrl+3` | Vista Fallas. |
@@ -211,7 +216,7 @@ Los dispositivos son terminales: reciben servicio, pero no reenvían el recurso.
 
 ### 6.2 Plan de reparación: heurística voraz
 
-Para cada falla pendiente, el algoritmo simula cuántos dispositivos nuevos recuperarían servicio si se reparara solo ese componente. Elige el que más dispositivos restablece; en caso de empate, prioriza el menor costo y luego el ID.
+Para cada falla pendiente, el algoritmo simula cuántos dispositivos nuevos recuperarían servicio si se reparara solo ese componente. Elige el que más dispositivos restablece; en caso de empate, prioriza el menor costo y luego el ID. La interfaz muestra ese mismo orden y criterio, sin recalcular ni alterar la heurística.
 
 - Costo de reparar una arista: su longitud.
 - Costo de reparar un nodo: `50`.

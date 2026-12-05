@@ -41,7 +41,7 @@ Si no hay un entorno gráfico, la aplicación avisa y cae automáticamente al me
 
 ## La interfaz
 
-- **Cabecera:** marca, red activa, estado global, menú **Red**, registro de fallas, reparación, centro de análisis, ayuda y ajustes.
+- **Cabecera:** marca, red activa, estado global, menú **Red**, registro de fallas, reparación, centro de análisis, plan de reparación, ayuda y ajustes.
 - **Panel izquierdo:** métricas de la red, cobertura del servicio y fallas activas.
 - **Mapa central:** nodos y conexiones reales, zoom, desplazamiento, selección, tooltips y cinco modos visuales: General, Servicio, Fallas, Flujo y Vulnerabilidad.
 - **Panel derecho:** detalle del nodo o conexión seleccionados, datos del análisis y acciones contextuales.
@@ -49,7 +49,9 @@ Si no hay un entorno gráfico, la aplicación avisa y cae automáticamente al me
 
 Arrastrar un nodo solo cambia su posición visual; nunca modifica la topología ni los resultados de los algoritmos. Los cambios de fallas, nodos y conexiones existen solo durante la sesión: el programa no guarda el archivo de datos.
 
-Atajos principales: `Ctrl+O` cargar, `Ctrl+N` nueva falla, `Ctrl+R` reparar, `Ctrl+A` análisis, `Ctrl+1`…`Ctrl+5` modos, `F1` ayuda, `Esc` quitar selección. Con el mapa enfocado: rueda para zoom, arrastrar el fondo para desplazar, doble clic para enfocar, `R` reorganizar, `0` ajustar y `+`/`−` zoom.
+Atajos principales: `Ctrl+O` cargar, `Ctrl+N` nueva falla, `Ctrl+R` reparar, `Ctrl+A` análisis, `Ctrl+P` plan de reparación, `Ctrl+1`…`Ctrl+5` modos, `F1` ayuda, `Esc` quitar selección. Con el mapa enfocado: rueda para zoom, arrastrar el fondo para desplazar, doble clic para enfocar, `R` reorganizar, `0` ajustar y `+`/`−` zoom.
+
+El botón **Plan** (o `Ctrl+P`) abre directamente el plan priorizado. La tabla muestra la posición, el componente, la afectación, el costo y los dispositivos restablecidos en el orden exacto de `PlanReparacion`; al elegir una fila, el nodo o la conexión se centra en el mapa.
 
 ## Estructura
 
