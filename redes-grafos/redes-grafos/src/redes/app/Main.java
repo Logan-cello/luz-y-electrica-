@@ -3,35 +3,125 @@ package redes.app;
 import redes.io.CargadorRed;
 import redes.modelo.*;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Scanner;
 
 /**
- * Punto de entrada.
- *   java -cp out redes.app.Main --demo [archivo]   -> ejecuta las salidas sobre datos de prueba
- *   java -cp out redes.app.Main [archivo]          -> menú interactivo
+ * Punto de entrada del proyecto.
+ *
+ *   java -cp out redes.app.Main [archivo]              → interfaz gráfica (por defecto)
+ *   java -cp out redes.app.Main --consola [archivo]    → menú interactivo original
+ *   java -cp out redes.app.Main --demo [archivo]       → salida automática sobre datos de prueba
+ *
+ * Si no hay un entorno gráfico, la aplicación cae de forma ordenada al menú de consola.
  */
 public final class Main {
     private static final String ARCHIVO_DEFECTO = "datos/red_agua.txt";
 
-    public static void main(String[] args) throws Exception {
+    public static void main(String[] args) {
         // Salida en UTF-8 para que tildes y símbolos se vean igual en cualquier consola.
         System.setOut(new java.io.PrintStream(System.out, true, java.nio.charset.StandardCharsets.UTF_8));
-        boolean demo = args.length > 0 && args[0].equals("--demo");
-        String ruta = ARCHIVO_DEFECTO;
-        for (String a : args) if (!a.equals("--demo")) ruta = a;
 
-        Red red = CargadorRed.cargar(Path.of(ruta));
-        MapaRed.mostrar(red);
-        if (demo) {
-            Reportes.resumen(red);
-            Reportes.afectados(red);
-            Reportes.plan(red);
-            Reportes.vulnerabilidad(red);
-            Reportes.capacidad(red);
-        } else {
-            menu(red);
+        boolean demo = false;
+        boolean consola = false;
+        boolean ayuda = false;
+        String rutaArg = null;
+
+        for (String a : args) {
+            switch (a) {
+                case "--demo" -> demo = true;
+                case "--consola" -> consola = true;
+                case "--gui" -> consola = false;
+                case "--ayuda", "-h", "--help" -> ayuda = true;
+                default -> {
+                    if (a.startsWith("-")) {
+                        System.err.println("Opción desconocida: " + a);
+                        uso();
+                        return;
+                    }
+                    rutaArg = a;
+                }
+            }
         }
+        if (ayuda) {
+            uso();
+            return;
+        }
+
+        Path ruta = resolver(rutaArg);
+        if (demo) {
+            ejecutarDemo(ruta);
+            return;
+        }
+        if (consola || !RedesApp.disponible()) {
+            if (!consola)
+                System.out.println("No hay un entorno gráfico disponible; se inicia el menú de consola.");
+            ejecutarConsola(ruta);
+            return;
+        }
+        RedesApp.abrir(ruta);
+    }
+
+    private static Path resolver(String rutaArg) {
+        if (rutaArg != null && !rutaArg.isBlank())
+            return Path.of(rutaArg).toAbsolutePath().normalize();
+        for (String candidata : List.of(ARCHIVO_DEFECTO,
+                "redes-grafos/datos/red_agua.txt",
+                "redes-grafos/redes-grafos/datos/red_agua.txt")) {
+            Path p = Path.of(candidata).toAbsolutePath().normalize();
+            if (Files.isRegularFile(p)) return p;
+        }
+        return null;
+    }
+
+    private static void ejecutarDemo(Path ruta) {
+        Red red = cargar(ruta);
+        if (red == null) return;
+        MapaRed.mostrar(red);
+        Reportes.resumen(red);
+        Reportes.afectados(red);
+        Reportes.plan(red);
+        Reportes.vulnerabilidad(red);
+        Reportes.capacidad(red);
+    }
+
+    private static void ejecutarConsola(Path ruta) {
+        Red red = cargar(ruta);
+        if (red == null) return;
+        MapaRed.mostrar(red);
+        menu(red);
+    }
+
+    private static Red cargar(Path ruta) {
+        if (ruta == null) {
+            System.err.println("No se encontró una red para cargar. Indica la ruta de un archivo .txt.");
+            return null;
+        }
+        try {
+            return CargadorRed.cargar(ruta);
+        } catch (IOException e) {
+            System.err.println("No se pudo leer «" + ruta + "»: " + e.getMessage());
+            return null;
+        } catch (RuntimeException e) {
+            System.err.println("Formato de red inválido en «" + ruta + "»: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static void uso() {
+        System.out.println("""
+                NEXO · monitor de redes de servicio
+
+                Uso:
+                  java -cp out redes.app.Main [archivo]              Abre la interfaz gráfica.
+                  java -cp out redes.app.Main --consola [archivo]    Menú de consola original.
+                  java -cp out redes.app.Main --demo [archivo]       Reporte automático completo.
+                  java -cp out redes.app.Main --ayuda                Muestra esta ayuda.
+
+                Sin archivo se usa datos/red_agua.txt cuando existe.""");
     }
 
     private static void menu(Red red) {
