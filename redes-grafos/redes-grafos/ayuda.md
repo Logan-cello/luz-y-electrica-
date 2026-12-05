@@ -1,112 +1,44 @@
-# Ayuda del proyecto: gestión de redes con grafos
+# Guía de NEXO: gestión de redes de servicio con grafos
 
-¡Hola! Esta guía explica cómo está organizado el programa, qué calcula cada algoritmo y cómo compilarlo y ejecutarlo. El proyecto está escrito en Java y no necesita librerías externas ni Maven o Gradle.
+NEXO convierte el proyecto académico `redes-grafos` en una aplicación de escritorio para explorar una red de servicios, registrar fallas, repararlas y consultar los resultados de sus algoritmos. El modelo, la carga de archivos, los cálculos y el menú de consola original se conservan; la interfaz gráfica es el modo de inicio predeterminado.
+
+La aplicación está escrita en **Java 21** con **Swing y Graphics2D**, sin Maven, Gradle ni librerías externas.
+
+---
 
 ## 1. ¿Qué hace el programa?
 
-Representa una red de servicio —por ejemplo, una red de agua o eléctrica— como un grafo. Los nodos son fuentes, puntos intermedios de distribución y dispositivos consumidores. Las aristas son las conexiones entre ellos.
+Representa una red de servicio —por ejemplo, agua o electricidad— como un grafo:
 
-Con el archivo de ejemplo, el programa puede:
+- Los **nodos** son fuentes, puntos de distribución, subestaciones y dispositivos consumidores.
+- Las **aristas** son conexiones no dirigidas con capacidad y longitud.
+- Un **escenario** independiente guarda qué nodos y conexiones están averiados.
 
-- Mostrar un resumen de la red y sus fallas.
-- Identificar qué dispositivos dejaron de recibir servicio.
-- Proponer un orden voraz para reparar los componentes averiados.
-- Detectar conexiones o nodos que podrían aislar dispositivos.
-- Estimar cuánto caudal o potencia llega a cada dispositivo teniendo en cuenta las capacidades.
+Con el archivo de ejemplo, `datos/red_agua.txt`, la aplicación puede:
 
-El ejemplo incluido es una red de agua (`datos/red_agua.txt`). Aunque el modelo también define unidades para redes eléctricas, eso no convierte la simulación en un modelo de ingeniería eléctrica o hidráulica: es una herramienta académica de grafos con reglas simplificadas.
+- Mostrar la topología y el estado de la red.
+- Calcular qué dispositivos reciben servicio y con qué presión o tensión residual.
+- Identificar dispositivos afectados por las fallas actuales.
+- Proponer un orden de reparación según los dispositivos que cada reparación restablece.
+- Detectar puentes y puntos de articulación, y medir su impacto real.
+- Estimar cuánto flujo o potencia entrega la red respetando capacidades y demandas.
 
-## 2. Estructura del proyecto
+Es una **herramienta académica de grafos** con reglas simplificadas. No sustituye un modelo hidráulico o eléctrico de ingeniería.
 
-```text
-redes-grafos/
-├── README.md
-├── ayuda.md
-├── datos/
-│   └── red_agua.txt
-└── src/
-    └── redes/
-        ├── algoritmos/
-        ├── app/
-        ├── io/
-        └── modelo/
-```
+---
 
-### Paquetes y responsabilidades
+## 2. Requisitos y compilación
 
-| Paquete / clase | Responsabilidad |
-|---|---|
-| `redes.modelo.Nodo` | Describe un vértice: identificador, tipo, capacidad, consumo y carga inicial. |
-| `redes.modelo.Arista` | Describe una conexión no dirigida: extremos, capacidad y longitud. |
-| `redes.modelo.Grafo` | Guarda los nodos y conexiones mediante listas de adyacencia. Permite conexiones paralelas, identificadas por ID. |
-| `redes.modelo.Escenario` | Guarda qué nodos y conexiones están averiados. Es inmutable para poder simular escenarios sin alterar la topología. |
-| `redes.modelo.Red` | Reúne el grafo, las unidades, los parámetros físicos y el escenario actual. |
-| `redes.modelo.TipoNodo` y `TipoRed` | Enumeraciones para clasificar nodos y servicios. |
-| `redes.io.CargadorRed` | Lee el archivo de texto y construye la red. |
-| `redes.algoritmos.Servicio` | Calcula qué dispositivos pueden recibir servicio y con qué presión/tensión residual. |
-| `redes.algoritmos.PlanReparacion` | Prioriza las reparaciones según los dispositivos que cada una restablece. |
-| `redes.algoritmos.Vulnerabilidad` | Busca puentes y puntos de articulación y mide su impacto real en los dispositivos. |
-| `redes.algoritmos.FlujoCapacidad` | Calcula cuánto flujo puede entregarse respetando capacidades y demandas. |
-| `redes.app.Main` | Punto de entrada; procesa argumentos, muestra el mapa inicial y ofrece el menú de consola. |
-| `redes.app.MapaRed` | Muestra cada nodo y sus conexiones, indicando aristas caídas y nodos averiados. |
-| `redes.app.Reportes` | Presenta los resultados en consola, separando la salida de los cálculos. |
-
-La estructura sigue una separación sencilla: `modelo` contiene los datos, `io` los carga, `algoritmos` calcula y `app` permite usar y mostrar el sistema.
-
-## 3. ¿Qué hace cada algoritmo?
-
-### Servicio: búsqueda de máxima presión/tensión
-
-`Servicio.calcular` parte de todas las fuentes operativas y explora el grafo usando una cola de prioridad tipo Dijkstra, pero el objetivo es **maximizar la carga residual** en vez de minimizar una distancia.
-
-Al avanzar por una arista:
-
-1. Se comprueba que la arista y el siguiente nodo estén operativos.
-2. Se descartan aristas cuya longitud supere `distanciaMaxima`.
-3. Se resta la pérdida `decaimientoPorUnidad × longitud`.
-4. Se descarta el camino si la carga queda por debajo de `presionMinima`.
-
-Los dispositivos son terminales: reciben servicio, pero no reenvían el recurso. Este cálculo decide conectividad y presión; **no distribuye caudal según las capacidades**.
-
-### Plan de reparación: heurística voraz
-
-Para cada falla pendiente, el algoritmo simula qué dispositivos nuevos recuperarían servicio si se reparara solamente ese componente. Elige el que más dispositivos restablece; en caso de empate, prioriza el menor costo y luego el ID.
-
-- El costo de una arista es su longitud.
-- El costo asignado a reparar un nodo es `50`.
-- Después de cada reparación simulada, vuelve a calcular las prioridades porque las ganancias pueden cambiar.
-
-Es una heurística: ofrece una prioridad razonable, pero **no garantiza el plan globalmente óptimo**. Los costos son valores de comparación del programa, no precios monetarios.
-
-### Vulnerabilidad: Tarjan
-
-Busca:
-
-- **Puentes:** aristas cuya eliminación separa partes del grafo.
-- **Puntos de articulación:** nodos intermedios cuya eliminación separa partes del grafo.
-
-Luego simula la falla de cada hallazgo y calcula cuántos dispositivos que normalmente reciben servicio lo perderían. Así distingue una conexión estructuralmente importante de una que realmente deja usuarios sin servicio porque existe otra fuente o ruta.
-
-Este reporte analiza la red **sin las fallas registradas**, como análisis de diseño, e ignora aristas más largas que la distancia máxima. Los hallazgos se ordenan por cantidad de dispositivos aislados.
-
-### Capacidad: flujo máximo Edmonds–Karp
-
-Construye una red de flujo y busca caminos aumentantes con BFS. Respeta las capacidades de las conexiones, los límites de los nodos intermedios y la demanda de cada dispositivo. El resultado estima lo entregado y el déficit por dispositivo.
-
-Este cálculo complementa el de servicio: un dispositivo puede tener una ruta y presión suficientes, pero aun así recibir menos de su demanda por un cuello de botella de capacidad. El reporte usa el escenario de fallas actual y considera los dispositivos que `Servicio` encuentra conectados.
-
-## 4. Compilar y ejecutar
-
-Se recomienda tener instalado un **JDK 21** (incluye `javac` y `java`). Ejecuta estos comandos desde la carpeta `redes-grafos`, donde están `README.md`, `src` y `datos`.
-
-Comprueba la instalación:
+Necesitas un **JDK 21**:
 
 ```text
 java --version
 javac --version
 ```
 
-### Windows: PowerShell
+Ejecuta los comandos desde la carpeta que contiene `src`, `datos` y `README.md` (normalmente `redes-grafos/redes-grafos`).
+
+### Windows (PowerShell)
 
 ```powershell
 New-Item -ItemType Directory -Force .\out | Out-Null
@@ -114,73 +46,203 @@ $archivosJava = Get-ChildItem .\src -Recurse -Filter *.java | ForEach-Object { $
 javac -encoding UTF-8 -d .\out $archivosJava
 ```
 
-Después de compilar, puedes elegir cualquiera de estas formas:
-
-```powershell
-# 1. Demo automática: imprime todos los reportes y termina.
-java -cp .\out redes.app.Main --demo
-
-# 2. Menú interactivo usando datos/red_agua.txt por defecto.
-java -cp .\out redes.app.Main
-
-# 3. Menú interactivo con un archivo de datos indicado explícitamente.
-java -cp .\out redes.app.Main .\datos\red_agua.txt
-
-# 4. Demo automática con un archivo de datos indicado explícitamente.
-java -cp .\out redes.app.Main --demo .\datos\red_agua.txt
-```
-
-En Windows también puedes usar `java -cp out redes.app.Main ...`; la barra invertida de `.\out` es solo la forma habitual de escribir una ruta relativa en PowerShell.
-
-### macOS o Linux: Bash
+### macOS o Linux (Bash)
 
 ```bash
 mkdir -p out
 javac -encoding UTF-8 -d out $(find src -name '*.java')
-
-# Demo automática
-java -cp out redes.app.Main --demo
-
-# Menú interactivo
-java -cp out redes.app.Main
-
-# Usar otro archivo de datos
-java -cp out redes.app.Main datos/red_agua.txt
 ```
 
-La ruta del archivo se resuelve desde la carpeta actual de la terminal. Por eso conviene ejecutar los comandos desde la raíz del proyecto; si estás en otra carpeta, indica la ruta correcta al archivo.
+La carpeta `out` contiene las clases compiladas. Si la borras, vuelve a compilar antes de ejecutar.
+
+---
+
+## 3. Formas de ejecución
+
+| Comando | Resultado |
+|---|---|
+| `java -cp out redes.app.Main` | Interfaz gráfica con `datos/red_agua.txt` si existe. |
+| `java -cp out redes.app.Main ruta/red.txt` | Interfaz gráfica con otro archivo de red. |
+| `java -cp out redes.app.Main --consola` | Menú interactivo original en la terminal. |
+| `java -cp out redes.app.Main --demo` | Imprime el mapa y todos los reportes, y termina. |
+| `java -cp out redes.app.Main --ayuda` | Muestra el uso y las opciones disponibles. |
+
+También se acepta `--gui` para forzar la interfaz gráfica. Si el sistema no tiene un entorno gráfico disponible, `Main` avisa y cae automáticamente al menú de consola.
+
+La ruta del archivo se resuelve desde la carpeta actual de la terminal. Sin archivo, el programa busca `datos/red_agua.txt` y algunas rutas alternativas del repositorio.
 
 ### Desde un IDE
 
-También puedes abrir la carpeta del proyecto en IntelliJ IDEA, Eclipse o VS Code con soporte para Java:
-
 1. Configura un JDK 21.
 2. Usa `src` como carpeta de fuentes y ejecuta `redes.app.Main`.
-3. Deja los argumentos vacíos para abrir el menú, o escribe `--demo` para generar los reportes automáticamente.
-4. Configura como directorio de trabajo la raíz del proyecto (`redes-grafos`), porque la ruta predeterminada de datos es `datos/red_agua.txt`.
+3. Deja el directorio de trabajo en la raíz del proyecto (`redes-grafos/redes-grafos`), donde está `datos/red_agua.txt`.
+4. Para abrir la consola, añade `--consola` a los argumentos del programa.
 
-## 5. Usar el menú
+---
 
-Al iniciar, tanto en modo demo como interactivo, se muestra primero el mapa topológico: cada nodo aparece con sus conexiones y se marcan las aristas caídas y los nodos averiados. No representa ubicaciones geográficas; cada conexión se lista desde ambos extremos. En el modo interactivo aparece después el menú:
+## 4. La interfaz gráfica
+
+### 4.1 Distribución de la ventana
+
+- **Cabecera:** marca NEXO, red activa, estado global (`OPERATIVA`, `DEGRADADA` o `SERVICIO CRÍTICO`), menú **Red**, botones **Nueva falla**, **Reparar**, **Análisis**, ayuda y ajustes.
+- **Panel izquierdo:** fuentes, consumidores, conexiones, dispositivos afectados, cobertura del servicio y fallas activas.
+- **Mapa central:** el grafo real con zoom, desplazamiento, selección, tooltips y la leyenda del modo activo.
+- **Panel derecho:** detalle contextual del nodo o conexión seleccionados, datos del análisis y acciones.
+- **Barra inferior:** estado de la última operación, cobertura, fallas y zoom actual.
+
+La ventana adapta su tamaño al área útil de la pantalla y tiene un tamaño mínimo de 1100 × 640 píxeles.
+
+### 4.2 Modos del mapa
+
+La barra superior del mapa permite cambiar entre cinco vistas:
+
+| Modo | Qué muestra |
+|---|---|
+| **General** | Topología, tipos de nodo y estado de las conexiones. |
+| **Servicio** | Cobertura: nodos con o sin servicio y presión/tensión residual. |
+| **Fallas** | Componentes fuera de servicio y dispositivos afectados por el escenario actual. |
+| **Flujo** | Cobertura de capacidad por dispositivo: total, parcial o sin entrega. |
+| **Vulnerabilidad** | Puentes y puntos de articulación detectados por Tarjan, sin fallas. |
+
+La leyenda inferior explica los colores de cada modo. Los valores de presión o flujo aparecen al pasar el cursor por un dispositivo o al seleccionarlo; los tooltips muestran los datos completos del nodo o la conexión.
+
+### 4.3 Cómo interactuar con el mapa
+
+- **Clic:** seleccionar un nodo o una conexión.
+- **Rueda:** acercar o alejar el mapa.
+- **Arrastrar el fondo:** desplazar la vista.
+- **Arrastrar un nodo:** cambiar solo su posición visual. La topología, las fallas y los algoritmos **no** se modifican.
+- **Doble clic en un nodo:** enfocarlo y seleccionarlo.
+- **Hover:** ver tooltip y valores de servicio o flujo.
+- **Esc:** quitar la selección.
+
+El mapa se ajusta automáticamente al cargar una red. Los controles de la esquina derecha permiten acercar, alejar, ajustar la vista y reorganizar la disposición.
+
+### 4.4 Operaciones
+
+**Menú Red**
+
+- **Cargar red…:** abre un selector con los archivos `.txt` encontrados en las carpetas `datos` del proyecto, o permite escribir una ruta manualmente.
+- **Agregar nodo…:** formulario con ID, nombre, tipo, capacidad, consumo y carga inicial.
+- **Agregar conexión…:** formulario con ID, nodos origen y destino, capacidad y longitud.
+- **Limpiar todas las fallas:** repara todo el escenario actual.
+
+**Nueva falla**
+
+Permite registrar la falla de un nodo o de una conexión. También puedes hacerlo desde el panel de detalle del elemento seleccionado.
+
+**Reparar**
+
+Se activa cuando hay fallas pendientes. Permite elegir un nodo o una conexión averiada y repararla.
+
+**Análisis**
+
+Abre un centro con cinco pestañas: **Servicio**, **Afectados**, **Plan de reparación**, **Vulnerabilidad** y **Capacidad**. Al seleccionar una fila de una tabla, la ventana se cierra y el elemento correspondiente queda seleccionado en el mapa.
+
+**Ajustes**
+
+Muestra los parámetros de la red y permite activar o desactivar las animaciones y las etiquetas de los nodos. También permite reorganizar el mapa.
+
+### 4.5 Atajos de teclado
+
+| Atajo | Acción |
+|---|---|
+| `Ctrl+O` | Cargar red. |
+| `Ctrl+N` | Registrar una falla. |
+| `Ctrl+R` | Reparar un componente. |
+| `Ctrl+A` | Abrir el centro de análisis. |
+| `Ctrl+1` | Vista General. |
+| `Ctrl+2` | Vista Servicio. |
+| `Ctrl+3` | Vista Fallas. |
+| `Ctrl+4` | Vista Flujo. |
+| `Ctrl+5` | Vista Vulnerabilidad. |
+| `F1` | Centro de ayuda. |
+| `Esc` | Quitar la selección actual. |
+
+Con el mapa enfocado:
+
+| Atajo | Acción |
+|---|---|
+| `R` | Reorganizar la disposición. |
+| `0` | Ajustar la vista a la ventana. |
+| `+` o `=` | Acercar. |
+| `−` | Alejar. |
+| `Esc` | Quitar la selección. |
+
+---
+
+## 5. Menú de consola original
+
+El menú se abre con `--consola` o automáticamente si no hay entorno gráfico. Primero se muestra el mapa topológico y después el menú:
 
 | Opción | Acción |
 |---:|---|
 | 1 | Mostrar resumen, parámetros y fallas actuales. |
-| 2 | Agregar un nodo. Tipos admitidos: `FUENTE`, `DISTRIBUCION`, `SUBESTACION`, `DISPOSITIVO`. |
+| 2 | Agregar un nodo (`FUENTE`, `DISTRIBUCION`, `SUBESTACION`, `DISPOSITIVO`). |
 | 3 | Agregar una arista entre dos nodos existentes. |
 | 4 | Registrar la falla de un nodo. |
 | 5 | Registrar la falla de una arista. |
 | 6 | Reparar un nodo o una arista usando su ID. |
-| 7 | Mostrar los dispositivos afectados comparando el escenario actual con la red sin fallas. |
+| 7 | Mostrar los dispositivos afectados. |
 | 8 | Mostrar el plan priorizado de reparación. |
-| 9 | Mostrar el análisis de vulnerabilidad del diseño. |
+| 9 | Mostrar el análisis de vulnerabilidad. |
 | 10 | Simular la capacidad con las fallas actuales. |
-| 11 | Volver a mostrar el mapa de la red. |
+| 11 | Volver a mostrar el mapa. |
 | 0 | Salir. |
 
-Los nodos y aristas que se agregan en el menú solo existen durante esa ejecución. El programa no guarda esos cambios en `datos/red_agua.txt`; para conservarlos hay que editar el archivo de datos.
+`--demo` ejecuta el mapa y los reportes de las opciones 1, 7, 8, 9 y 10 sin abrir el menú.
 
-## 6. Formato del archivo de datos
+---
+
+## 6. Cómo funcionan los algoritmos
+
+### 6.1 Servicio: Dijkstra multi-fuente con máxima presión
+
+`Servicio.calcular` parte de todas las fuentes operativas y explora el grafo con una cola de prioridad. A diferencia de un Dijkstra de distancia mínima, busca **maximizar la carga residual**.
+
+Al avanzar por una arista:
+
+1. Comprueba que la arista y el siguiente nodo estén operativos.
+2. Descarta aristas cuya longitud supere `distanciaMaxima`.
+3. Resta la pérdida `decaimientoPorUnidad × longitud`.
+4. Descarta el camino si la carga queda por debajo de `presionMinima`.
+
+Los dispositivos son terminales: reciben servicio, pero no reenvían el recurso. Este cálculo decide conectividad y presión; **no distribuye caudal según las capacidades**.
+
+### 6.2 Plan de reparación: heurística voraz
+
+Para cada falla pendiente, el algoritmo simula cuántos dispositivos nuevos recuperarían servicio si se reparara solo ese componente. Elige el que más dispositivos restablece; en caso de empate, prioriza el menor costo y luego el ID.
+
+- Costo de reparar una arista: su longitud.
+- Costo de reparar un nodo: `50`.
+- Después de cada reparación simulada vuelve a calcular las prioridades.
+
+Es una heurística: ofrece una prioridad razonable, pero **no garantiza el plan globalmente óptimo**. Los costos son valores de comparación del programa, no precios monetarios.
+
+### 6.3 Vulnerabilidad: Tarjan
+
+Busca:
+
+- **Puentes:** aristas cuya eliminación separa partes del grafo.
+- **Puntos de articulación:** nodos intermedios cuya eliminación separa partes del grafo.
+
+Después simula la falla de cada hallazgo y calcula cuántos dispositivos que normalmente reciben servicio lo perderían. Así distingue una conexión estructuralmente importante de una que realmente deja usuarios sin servicio. El análisis estudia el **diseño sin las fallas registradas** e ignora las aristas más largas que la distancia máxima. Los hallazgos se ordenan por cantidad de dispositivos aislados.
+
+### 6.4 Capacidad: flujo máximo Edmonds–Karp
+
+Construye una red de flujo y busca caminos aumentantes con BFS. Respeta:
+
+- La capacidad de cada conexión.
+- Los límites de capacidad de los nodos intermedios.
+- La demanda de cada dispositivo.
+
+El resultado estima lo entregado y el déficit por dispositivo. Se usa el escenario de fallas actual y solo se incluyen los dispositivos que `Servicio` encuentra conectados.
+
+Un dispositivo puede tener ruta y presión suficientes y, aun así, recibir menos de su demanda por un cuello de botella de capacidad.
+
+---
+
+## 7. Formato del archivo de datos
 
 El archivo usa una instrucción por línea. Las líneas vacías se ignoran y `#` inicia un comentario. El orden básico es: declarar la red, sus parámetros, todos los nodos, sus aristas y, opcionalmente, las fallas iniciales.
 
@@ -209,29 +271,89 @@ FALLA_ARISTA a2
 Notas:
 
 - `AGUA` muestra flujo en `L/s` y carga en `m.c.a.`; `ELECTRICA` muestra `kW` y `V`.
-- Los valores numéricos deben ser finitos; `distanciaMaxima` también admite `Infinity` para no imponer un límite.
-- Los tipos de nodo deben escribirse como `FUENTE`, `DISTRIBUCION`, `SUBESTACION` o `DISPOSITIVO`.
+- Los valores numéricos deben ser finitos; `distanciaMaxima` también admite `Infinity`.
+- Los tipos de nodo se escriben como `FUENTE`, `DISTRIBUCION`, `SUBESTACION` o `DISPOSITIVO`.
 - Declara los nodos antes de las aristas que los referencian.
-- Capacidad `0` significa “sin límite” para los cálculos de flujo.
-- `consumo` representa la demanda de un dispositivo; para otros tipos de nodo normalmente es `0`.
-- `cargaInicial` se usa para la presión/tensión inicial de una fuente.
-- La distancia máxima se aplica a cada arista por separado; la pérdida de carga se acumula a lo largo de la ruta.
-- Si se omite el nombre del nodo, se usa su ID. Los nombres pueden contener espacios.
+- Capacidad `0` significa “sin límite” en los cálculos de flujo.
+- `consumo` es la demanda de un dispositivo; en otros nodos normalmente es `0`.
+- `cargaInicial` es la presión o tensión inicial de una fuente.
+- La distancia máxima se aplica a cada arista; la pérdida de carga se acumula a lo largo de la ruta.
+- Si se omite el nombre de un nodo, se usa su ID. Los nombres pueden contener espacios.
 - Los IDs de nodos y aristas deben ser únicos dentro de su grupo.
 
-## 7. Preguntas frecuentes
+---
+
+## 8. Estructura y arquitectura
+
+```text
+redes-grafos/
+├── README.md
+├── ayuda.md
+├── datos/
+│   └── red_agua.txt
+└── src/
+    └── redes/
+        ├── algoritmos/
+        ├── app/
+        ├── io/
+        ├── modelo/
+        └── ui/
+```
+
+| Paquete / clase | Responsabilidad |
+|---|---|
+| `redes.modelo.Nodo`, `Arista` | Vértices y aristas inmutables (records). |
+| `redes.modelo.Grafo` | Lista de adyacencia no dirigida; admite aristas paralelas. |
+| `redes.modelo.Escenario` | Conjunto inmutable de fallas para simular escenarios. |
+| `redes.modelo.Red` | Grafo, parámetros físicos, unidades y escenario vigente. |
+| `redes.io.CargadorRed` | Lee el archivo de texto y construye la red. |
+| `redes.algoritmos.Servicio` | Conectividad y presión/tensión residual. |
+| `redes.algoritmos.PlanReparacion` | Prioridad voraz de reparaciones. |
+| `redes.algoritmos.Vulnerabilidad` | Puentes, puntos de articulación e impacto. |
+| `redes.algoritmos.FlujoCapacidad` | Flujo máximo con capacidades y demandas. |
+| `redes.app.Main`, `RedesApp` | Entrada, selección de modo y arranque de Swing. |
+| `redes.app.MapaRed`, `Reportes` | Mapa y reportes de la consola original. |
+| `redes.ui.Tema` | Paleta, tipografías y utilidades visuales. |
+| `redes.ui.ControladorRed` | Coordinación de carga, mutaciones y análisis con `SwingWorker`. |
+| `redes.ui.AnalisisRed` | Orquestación de los algoritmos existentes. |
+| `redes.ui.vista` | Ventana principal, mapa, paneles y diálogos. |
+
+La interfaz no duplica fórmulas: `AnalisisRed` llama a `Servicio`, `PlanReparacion`, `Vulnerabilidad` y `FlujoCapacidad`. La carga y las operaciones pesadas se ejecutan fuera del hilo de eventos de Swing y la vista se actualiza en el EDT.
+
+El mapa mantiene posiciones visuales independientes del modelo. Arrastrar un nodo no altera el grafo ni los resultados.
+
+---
+
+## 9. Persistencia, alcance y errores
+
+- **No hay persistencia.** Al cerrar la sesión se pierden las fallas, nodos y conexiones agregados. Para conservar una red, edita su archivo `.txt` y vuelve a cargarlo.
+- El programa no modifica automáticamente `datos/red_agua.txt`.
+- Los costos de reparación y las unidades son valores de comparación académicos.
+- El plan de reparación es voraz y no garantiza el óptimo global.
+- La vulnerabilidad analiza el diseño sin fallas.
+- La capacidad solo incluye dispositivos conectados por `Servicio`.
+
+Si el archivo tiene un error, el mensaje suele indicar la línea. Revisa instrucciones desconocidas, valores numéricos inválidos, tipos mal escritos o aristas que referencian nodos aún no declarados.
+
+---
+
+## 10. Preguntas frecuentes
 
 ### ¿Por qué un dispositivo aparece afectado?
 
 Puede estar averiado, no tener una ruta operativa desde ninguna fuente, estar detrás de una arista demasiado larga o recibir una presión/tensión calculada por debajo del mínimo configurado.
 
-### ¿Por qué la simulación de capacidad muestra déficit aunque haya servicio?
+### ¿Por qué la capacidad muestra déficit aunque haya servicio?
 
-Porque “tener servicio” significa que existe una ruta válida con carga suficiente. El cálculo de capacidad agrega límites de flujo de aristas y nodos, además de la demanda del dispositivo; un cuello de botella puede reducir lo entregado.
+Porque “tener servicio” significa que existe una ruta válida con carga suficiente. El cálculo de capacidad agrega límites de flujo de aristas y nodos, además de la demanda; un cuello de botella puede reducir lo entregado.
 
 ### ¿Una falla cambia permanentemente el grafo?
 
-No. El grafo conserva su topología y las fallas se registran en un `Escenario` aparte. El menú puede registrar o reparar fallas durante la sesión, pero no guarda esos cambios al salir.
+No. El grafo conserva su topología y las fallas se registran en un `Escenario` aparte. Puedes registrar o reparar fallas durante la sesión, pero no se guardan al salir.
+
+### ¿Mover un nodo en el mapa cambia la simulación?
+
+No. El arrastre solo modifica la posición visual. La topología, las longitudes, las capacidades y las fallas permanecen intactas.
 
 ### ¿El plan de reparación siempre encuentra la mejor solución?
 
@@ -245,10 +367,12 @@ Sí. Copia `datos/red_agua.txt`, modifica los nodos, conexiones, parámetros y f
 java -cp out redes.app.Main datos/mi_red.txt
 ```
 
+También puedes cargarla desde la interfaz con **Red → Cargar red…**.
+
 ### ¿Necesito instalar Maven o Gradle?
 
-No. Basta con un JDK y los comandos `javac` y `java`. La carpeta `out` contiene las clases generadas al compilar; si la borras, vuelve a compilar antes de ejecutar.
+No. Basta con un JDK y los comandos `javac` y `java`.
 
-### ¿Qué pasa si el programa indica un error de línea?
+### ¿La aplicación no abre una ventana?
 
-Revisa el número de línea informado en el archivo: puede haber una instrucción desconocida, un valor numérico inválido, un tipo mal escrito o una arista que referencia un nodo aún no declarado.
+Comprueba que estás en un entorno con escritorio. Si Java detecta modo headless, la aplicación cae automáticamente al menú de consola; también puedes usar `--consola` de forma explícita.
