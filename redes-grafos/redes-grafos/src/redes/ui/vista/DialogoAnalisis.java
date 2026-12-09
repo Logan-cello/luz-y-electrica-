@@ -17,6 +17,16 @@ import java.util.function.Consumer;
 
 /** Centro de análisis: cinco pestañas con los resultados reales de los algoritmos. */
 public final class DialogoAnalisis extends DialogoBase {
+    private enum FiltroPlan {
+        TODOS("Todos"), NODOS("Nodos"), CONEXIONES("Conexiones");
+
+        private final String etiqueta;
+
+        FiltroPlan(String etiqueta) { this.etiqueta = etiqueta; }
+
+        String etiqueta() { return etiqueta; }
+    }
+
     private final Consumer<Seleccion> alSeleccionar;
     private final CardLayout cartas = new CardLayout();
     private final JPanel panelCartas = new JPanel(cartas);
@@ -105,6 +115,9 @@ public final class DialogoAnalisis extends DialogoBase {
         private final JLabel criterio = new JLabel(" ");
         private final JLabel nota = new JLabel(" ");
         private final List<Seleccion> selecciones = new ArrayList<>();
+        private final JLabel desglosePlan = new JLabel(" ");
+        private final Map<FiltroPlan, Boton> botonesFiltro = new EnumMap<>(FiltroPlan.class);
+        private FiltroPlan filtroPlan = FiltroPlan.TODOS;
 
         Vista(PestanaAnalisis pestana) {
             this.pestana = pestana;
@@ -120,18 +133,52 @@ public final class DialogoAnalisis extends DialogoBase {
             norte.setOpaque(false);
             norte.add(kpis, BorderLayout.NORTH);
             if (pestana == PestanaAnalisis.PLAN) {
+                JPanel planCabecera = new JPanel(new BorderLayout(0, 6));
+                planCabecera.setOpaque(false);
+
+                JPanel lineaCriterio = new JPanel(new BorderLayout(12, 0));
+                lineaCriterio.setOpaque(false);
                 criterio.setText("Orden real: mayor cantidad de dispositivos restablecidos → menor costo → ID");
                 criterio.setFont(Tema.fuente(Font.PLAIN, 9.8f));
                 criterio.setForeground(Tema.TEXTO_MEDIO);
                 criterio.setBorder(new EmptyBorder(0, 2, 0, 2));
-                norte.add(criterio, BorderLayout.SOUTH);
+                lineaCriterio.add(criterio, BorderLayout.CENTER);
+                desglosePlan.setFont(Tema.fuente(Font.PLAIN, 9.8f));
+                desglosePlan.setForeground(Tema.TEXTO_TENUE);
+                desglosePlan.setHorizontalAlignment(SwingConstants.RIGHT);
+                desglosePlan.setBorder(new EmptyBorder(0, 2, 0, 2));
+                lineaCriterio.add(desglosePlan, BorderLayout.EAST);
+                planCabecera.add(lineaCriterio, BorderLayout.NORTH);
+
+                JPanel filtroFila = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+                filtroFila.setOpaque(false);
+                JLabel etiquetaFiltro = new JLabel("MOSTRAR");
+                etiquetaFiltro.setFont(Tema.fuente(Font.BOLD, 8.5f));
+                etiquetaFiltro.setForeground(Tema.TEXTO_TENUE);
+                filtroFila.add(etiquetaFiltro);
+                for (FiltroPlan f : FiltroPlan.values()) {
+                    Boton b = new Boton(f.etiqueta(), null, Boton.Variante.FANTASMA);
+                    b.setCompacto(true);
+                    b.setFont(Tema.fuente(Font.BOLD, 10.5f));
+                    b.setActivo(f == filtroPlan);
+                    b.addActionListener(e -> {
+                        if (filtroPlan == f) return;
+                        filtroPlan = f;
+                        actualizarBotonesFiltro();
+                        actualizarPlan();
+                    });
+                    botonesFiltro.put(f, b);
+                    filtroFila.add(b);
+                }
+                planCabecera.add(filtroFila, BorderLayout.SOUTH);
+                norte.add(planCabecera, BorderLayout.SOUTH);
             }
             add(norte, BorderLayout.NORTH);
 
             String[] columnas = switch (pestana) {
                 case SERVICIO -> new String[]{"ID", "Dispositivo", "Demanda", "Presión", "Estado", "Entregado"};
                 case AFECTADOS -> new String[]{"ID", "Dispositivo", "Demanda", "Motivo", "Servicio de diseño"};
-                case PLAN -> new String[]{"#", "Componente", "Tipo", "Afectación", "Costo", "Restablece"};
+                case PLAN -> new String[]{"#", "Componente", "Categoría", "Afectación", "Costo", "Restablece"};
                 case VULNERABILIDAD -> new String[]{"Severidad", "Clase", "Componente", "Descripción", "Aislados", "% usuarios"};
                 case CAPACIDAD -> new String[]{"ID", "Dispositivo", "Demanda", "Entregado", "Déficit", "Cobertura"};
             };
@@ -140,7 +187,7 @@ public final class DialogoAnalisis extends DialogoBase {
             switch (pestana) {
                 case SERVICIO -> tabla.anchos(55, 200, 85, 95, 100, 95);
                 case AFECTADOS -> tabla.anchos(55, 200, 85, 330, 130);
-                case PLAN -> tabla.anchos(40, 100, 90, 125, 75, 430);
+                case PLAN -> tabla.anchos(40, 100, 95, 125, 75, 430);
                 case VULNERABILIDAD -> tabla.anchos(95, 110, 95, 300, 65, 75);
                 case CAPACIDAD -> tabla.anchos(55, 200, 85, 95, 80, 90);
             }
@@ -169,6 +216,7 @@ public final class DialogoAnalisis extends DialogoBase {
             if (red == null || analisis == null) {
                 k1.set("—", "Sin red", Tema.TEXTO_TENUE); k2.set("—", "", Tema.TEXTO_TENUE);
                 k3.set("—", "", Tema.TEXTO_TENUE); k4.set("—", "", Tema.TEXTO_TENUE);
+                if (pestana == PestanaAnalisis.PLAN) desglosePlan.setText("Plan completo: —");
                 tabla.vaciar();
                 nota.setText("Carga una red para ejecutar el análisis.");
                 return;
@@ -251,8 +299,20 @@ public final class DialogoAnalisis extends DialogoBase {
             PlanReparacion.Paso primero = plan.isEmpty() ? null : plan.get(0);
             k3.set(primero == null ? "—" : primero.id(), "Prioridad inmediata", Tema.ADVERTENCIA);
             k4.set(primero == null ? "—" : Formato.num(primero.costo()), "Costo del primer paso", Tema.TEXTO_MEDIO);
+
+            long conexiones = plan.stream().filter(p -> esConexion(p)).count();
+            long nodos = plan.size() - conexiones;
+            desglosePlan.setText("Plan completo: " + plural(conexiones, "conexión", "conexiones")
+                    + " · " + plural(nodos, "nodo", "nodos"));
+            actualizarBotonesFiltro();
+
+            tabla.clearSelection();
+            selecciones.clear();
             List<Object[]> filas = new ArrayList<>();
             for (PlanReparacion.Paso p : plan) {
+                boolean conexion = esConexion(p);
+                if (filtroPlan == FiltroPlan.NODOS && conexion) continue;
+                if (filtroPlan == FiltroPlan.CONEXIONES && !conexion) continue;
                 int restablecidos = p.restablecidos().size();
                 String afectacion = restablecidos == 0 ? "Solo redundancia"
                         : restablecidos + (restablecidos == 1 ? " dispositivo" : " dispositivos");
@@ -261,18 +321,36 @@ public final class DialogoAnalisis extends DialogoBase {
                 filas.add(new Object[]{
                         new TablaOscura.Celda(String.valueOf(p.orden()), Tema.TEXTO_TENUE, false, SwingConstants.RIGHT),
                         new TablaOscura.Celda(p.id(), Tema.ACENTO, true, SwingConstants.LEFT),
-                        new TablaOscura.Celda(Formato.titulo(p.tipo()), Tema.TEXTO_TENUE),
+                        new TablaOscura.Celda(conexion ? "Conexión" : "Nodo", Tema.TEXTO_TENUE),
                         new TablaOscura.Celda(afectacion, restablecidos == 0 ? Tema.TEXTO_TENUE : Tema.EXITO),
                         new TablaOscura.Celda(Formato.num(p.costo()), Tema.TEXTO_MEDIO, false, SwingConstants.RIGHT),
                         new TablaOscura.Celda(restablece, p.restablecidos().isEmpty() ? Tema.TEXTO_TENUE : Tema.TEXTO_MEDIO)
                 });
-                selecciones.add("ARISTA".equalsIgnoreCase(p.tipo())
-                        ? Seleccion.arista(p.id()) : Seleccion.nodo(p.id()));
+                selecciones.add(conexion ? Seleccion.arista(p.id()) : Seleccion.nodo(p.id()));
             }
             tabla.filas(filas);
-            nota.setText(plan.isEmpty() ? "No hay fallas pendientes: el plan de reparación está vacío."
-                    : "PlanReparacion recalcula cada ronda: beneficio inmediato, luego menor costo y, por último, ID. "
-                    + "No garantiza el óptimo global. Selecciona una fila para centrar el componente en el mapa.");
+            if (plan.isEmpty()) {
+                nota.setText("No hay fallas pendientes: el plan de reparación está vacío.");
+            } else if (filas.isEmpty()) {
+                nota.setText(filtroPlan == FiltroPlan.NODOS
+                        ? "No hay nodos averiados en el plan."
+                        : "No hay conexiones averiadas en el plan.");
+            } else {
+                nota.setText("PlanReparacion recalcula cada ronda: beneficio inmediato, luego menor costo y, por último, ID. "
+                        + "No garantiza el óptimo global. Selecciona una fila para centrar el componente en el mapa.");
+            }
+        }
+
+        private void actualizarBotonesFiltro() {
+            for (var e : botonesFiltro.entrySet()) e.getValue().setActivo(e.getKey() == filtroPlan);
+        }
+
+        private static boolean esConexion(PlanReparacion.Paso p) {
+            return "ARISTA".equalsIgnoreCase(p.tipo());
+        }
+
+        private static String plural(long n, String singular, String plural) {
+            return n + " " + (n == 1 ? singular : plural);
         }
 
         private void actualizarVulnerabilidad() {

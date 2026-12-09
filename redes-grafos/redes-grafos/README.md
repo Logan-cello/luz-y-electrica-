@@ -33,6 +33,7 @@ java -cp out redes.app.Main
 |---|---|
 | `java -cp out redes.app.Main` | Abre la interfaz gráfica con `datos/red_agua.txt` si existe. |
 | `java -cp out redes.app.Main ruta/red.txt` | Abre la interfaz gráfica con otro archivo de red. |
+| `java -cp out redes.app.Main datos/red_electrica.txt` | Abre la interfaz gráfica con la red eléctrica de ejemplo. |
 | `java -cp out redes.app.Main --consola` | Abre el menú interactivo original en la terminal. |
 | `java -cp out redes.app.Main --demo` | Imprime el mapa y todos los reportes, y termina. |
 | `java -cp out redes.app.Main --ayuda` | Muestra el uso y las opciones disponibles. |

@@ -14,7 +14,7 @@ Representa una red de servicio —por ejemplo, agua o electricidad— como un gr
 - Las **aristas** son conexiones no dirigidas con capacidad y longitud.
 - Un **escenario** independiente guarda qué nodos y conexiones están averiados.
 
-Con el archivo de ejemplo, `datos/red_agua.txt`, la aplicación puede:
+Con los archivos de ejemplo, `datos/red_agua.txt` y `datos/red_electrica.txt`, la aplicación puede:
 
 - Mostrar la topología y el estado de la red.
 - Calcular qué dispositivos reciben servicio y con qué presión o tensión residual.
@@ -62,6 +62,7 @@ La carpeta `out` contiene las clases compiladas. Si la borras, vuelve a compilar
 | Comando | Resultado |
 |---|---|
 | `java -cp out redes.app.Main` | Interfaz gráfica con `datos/red_agua.txt` si existe. |
+| `java -cp out redes.app.Main datos/red_electrica.txt` | Interfaz gráfica con la red eléctrica de ejemplo. |
 | `java -cp out redes.app.Main ruta/red.txt` | Interfaz gráfica con otro archivo de red. |
 | `java -cp out redes.app.Main --consola` | Menú interactivo original en la terminal. |
 | `java -cp out redes.app.Main --demo` | Imprime el mapa y todos los reportes, y termina. |
@@ -137,7 +138,7 @@ Se activa cuando hay fallas pendientes. Permite elegir un nodo o una conexión a
 
 **Plan de reparación**
 
-El botón **Plan** de la cabecera, el acceso **Plan de reparación** del panel lateral y `Ctrl+P` abren directamente la pestaña del plan. La tabla conserva el orden real de `PlanReparacion` y muestra posición, componente, tipo, afectación (dispositivos restablecidos), costo y los IDs restablecidos. Al seleccionar una fila, la ventana se cierra y el nodo o la conexión se centra en el mapa.
+El botón **Plan** de la cabecera, el acceso **Plan de reparación** del panel lateral y `Ctrl+P` abren directamente la pestaña del plan. La tabla conserva el orden real de `PlanReparacion` y muestra posición, componente, categoría (`Nodo`/`Conexión`), afectación (dispositivos restablecidos), costo y los IDs restablecidos. El filtro segmentado **Todos / Nodos / Conexiones** solo oculta filas: no reordena ni renumera, y la columna `#` mantiene el orden global. Junto al criterio se muestra el desglose del plan completo, por ejemplo `3 conexiones · 1 nodo`. Al seleccionar una fila, la ventana se cierra y el nodo o la conexión se centra en el mapa.
 
 **Análisis**
 
@@ -286,6 +287,23 @@ Notas:
 - Si se omite el nombre de un nodo, se usa su ID. Los nombres pueden contener espacios.
 - Los IDs de nodos y aristas deben ser únicos dentro de su grupo.
 
+### 7.1 Red eléctrica de ejemplo
+
+`datos/red_electrica.txt` es una red `ELECTRICA` con 2 fuentes, 6 subestaciones, 8 dispositivos y 16 conexiones. Usa longitud en metros, potencia en kW y tensión en V. Sus parámetros son `PARAMETROS 300 180 0.05`: distancia máxima de 300 m, tensión mínima de 180 V y caída de 0.05 V por metro.
+
+La topología combina un anillo `S3–S4–S5–S3` (conexiones L5, L6 y L7), una rama radial `S2–S6–D6/D7` y acometidas como `S1–D8`. El escenario inicial incluye:
+
+- `FALLA_ARISTA L5`: corta la Subestación Oeste (D1 y D2).
+- `FALLA_ARISTA L7`: vía alterna Oeste–Este; es redundante cuando L5 se repara.
+- `FALLA_ARISTA L14`: deja sin servicio el Bombeo D6.
+- `FALLA_NODO D3`: avería la Escuela.
+
+Con ese escenario, el plan priorizado conserva el orden global **L5 → L14 → D3 → L7**. Para abrir la red:
+
+```text
+java -cp out redes.app.Main datos/red_electrica.txt
+```
+
 ---
 
 ## 8. Estructura y arquitectura
@@ -295,7 +313,8 @@ redes-grafos/
 ├── README.md
 ├── ayuda.md
 ├── datos/
-│   └── red_agua.txt
+│   ├── red_agua.txt
+│   └── red_electrica.txt
 └── src/
     └── redes/
         ├── algoritmos/
@@ -332,7 +351,7 @@ El mapa mantiene posiciones visuales independientes del modelo. Arrastrar un nod
 ## 9. Persistencia, alcance y errores
 
 - **No hay persistencia.** Al cerrar la sesión se pierden las fallas, nodos y conexiones agregados. Para conservar una red, edita su archivo `.txt` y vuelve a cargarlo.
-- El programa no modifica automáticamente `datos/red_agua.txt`.
+- El programa no modifica automáticamente los archivos de `datos/`.
 - Los costos de reparación y las unidades son valores de comparación académicos.
 - El plan de reparación es voraz y no garantiza el óptimo global.
 - La vulnerabilidad analiza el diseño sin fallas.
@@ -366,7 +385,7 @@ No necesariamente. Prioriza el mayor beneficio inmediato y recalcula después de
 
 ### ¿Puedo crear mi propia red?
 
-Sí. Copia `datos/red_agua.txt`, modifica los nodos, conexiones, parámetros y fallas, y pasa la ruta nueva al programa:
+Sí. Copia `datos/red_agua.txt` o `datos/red_electrica.txt`, modifica los nodos, conexiones, parámetros y fallas, y pasa la ruta nueva al programa:
 
 ```text
 java -cp out redes.app.Main datos/mi_red.txt

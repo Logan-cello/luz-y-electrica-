@@ -1,0 +1,47 @@
+# Red eléctrica de ejemplo: 2 generadores, 6 subestaciones y 8 consumidores.
+# Unidades: longitud en metros, potencia en kW, tensión en V.
+RED Red_Electrica_Demo ELECTRICA
+# distanciaMaxima tensionMinima caidaPorMetro
+PARAMETROS 300 180 0.05
+
+# NODO id TIPO capacidad consumo cargaInicial nombre
+NODO G1 FUENTE       500 0 230 Generador Térmico Norte
+NODO G2 FUENTE       300 0 230 Parque Solar Sur
+NODO S1 SUBESTACION  250 0 0 Subestación Norte
+NODO S2 SUBESTACION  250 0 0 Subestación Sur
+NODO S3 SUBESTACION  300 0 0 Subestación Central
+NODO S4 SUBESTACION  180 0 0 Subestación Oeste
+NODO S5 SUBESTACION  200 0 0 Subestación Este
+NODO S6 SUBESTACION  150 0 0 Subestación Rural
+NODO D1 DISPOSITIVO    0 60 0 Hospital
+NODO D2 DISPOSITIVO    0 40 0 Fábrica
+NODO D3 DISPOSITIVO    0 25 0 Escuela
+NODO D4 DISPOSITIVO    0 30 0 Centro Comercial
+NODO D5 DISPOSITIVO    0 20 0 Alumbrado Público
+NODO D6 DISPOSITIVO    0 35 0 Bombeo de Agua
+NODO D7 DISPOSITIVO    0 15 0 Barrio Rural A
+NODO D8 DISPOSITIVO    0 18 0 Barrio Norte
+
+# ARISTA id origen destino capacidad longitud
+ARISTA L1  G1 S1 300  80
+ARISTA L2  G2 S2 250  70
+ARISTA L3  S1 S3 200 120
+ARISTA L4  S2 S3 200 150
+ARISTA L5  S3 S4 150 100
+ARISTA L6  S3 S5 150 140
+ARISTA L7  S4 S5 120 110
+ARISTA L8  S4 D1  80  40
+ARISTA L9  S4 D2  60  35
+ARISTA L10 S5 D3  40  30
+ARISTA L11 S5 D4  50  45
+ARISTA L12 S3 D5  40  50
+ARISTA L13 S2 S6 100  90
+ARISTA L14 S6 D6  50  40
+ARISTA L15 S6 D7  30  35
+ARISTA L16 S1 D8  40  60
+
+# Escenario de averías inicial: mezcla de conexiones y un nodo.
+FALLA_ARISTA L5   # corta la Subestación Oeste (Hospital y Fábrica)
+FALLA_ARISTA L7   # vía alterna Oeste-Este; redundante si L5 se repara
+FALLA_ARISTA L14  # acometida del Bombeo
+FALLA_NODO   D3   # dispositivo averiado
